@@ -37,6 +37,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: stable
+
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -52,12 +57,22 @@ jobs:
 
       - name: Install terraform-docs
         run: |
-          curl -sSLo terraform-docs.tar.gz \
+          curl -sSLo /tmp/terraform-docs.tar.gz \
             https://terraform-docs.io/dl/v0.18.0/terraform-docs-v0.18.0-linux-amd64.tar.gz
-          tar -xzf terraform-docs.tar.gz
-          chmod +x terraform-docs
-          sudo mv terraform-docs /usr/local/bin/
+          tar -xzf /tmp/terraform-docs.tar.gz -C /tmp terraform-docs
+          sudo install -m 0755 /tmp/terraform-docs /usr/local/bin/terraform-docs
           terraform-docs --version
+
+      - name: Install gosec
+        run: |
+          go install github.com/securego/gosec/v2/cmd/gosec@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+          install-only: true
 
       - name: Install detect-secrets
         run: pip install detect-secrets==1.4.0
