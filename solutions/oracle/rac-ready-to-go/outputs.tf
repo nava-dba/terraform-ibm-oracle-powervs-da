@@ -23,37 +23,37 @@ output "powervs_resource_group_name" {
 
 output "access_host_or_ip" {
   description = "Management (bastion) host IP address for SSH access."
-  value       = module.landing_zone.access_host_or_ip
+  value       = module.standard.access_host_or_ip
 }
 
 output "ansible_host_or_ip" {
   description = "Network services VSI IP address (Ansible execution node)."
-  value       = module.landing_zone.ansible_host_or_ip
+  value       = module.standard.ansible_host_or_ip
 }
 
 output "proxy_host_or_ip_port" {
   description = "SQUID proxy server address and port."
-  value       = module.landing_zone.proxy_host_or_ip_port
+  value       = module.standard.proxy_host_or_ip_port
 }
 
 output "dns_host_or_ip" {
   description = "DNS forwarder IP address."
-  value       = module.landing_zone.dns_host_or_ip
+  value       = module.standard.dns_host_or_ip
 }
 
 output "ntp_host_or_ip" {
   description = "NTP server IP address."
-  value       = module.landing_zone.ntp_host_or_ip
+  value       = module.standard.ntp_host_or_ip
 }
 
 output "nfs_host_or_ip_path" {
   description = "NFS server path for shared storage."
-  value       = module.landing_zone.nfs_host_or_ip_path
+  value       = module.standard.nfs_host_or_ip_path
 }
 
 output "network_services_config" {
   description = "Complete network services configuration."
-  value       = module.landing_zone.network_services_config
+  value       = module.standard.network_services_config
 }
 
 ########################################################
@@ -62,27 +62,27 @@ output "network_services_config" {
 
 output "powervs_workspace_name" {
   description = "Name of the PowerVS workspace."
-  value       = module.landing_zone.powervs_workspace_name
+  value       = module.standard.powervs_workspace_name
 }
 
 output "powervs_workspace_id" {
   description = "ID of the PowerVS workspace."
-  value       = module.landing_zone.powervs_workspace_id
+  value       = module.standard.powervs_workspace_id
 }
 
 output "powervs_workspace_guid" {
   description = "GUID of the PowerVS workspace."
-  value       = module.landing_zone.powervs_workspace_guid
+  value       = module.standard.powervs_workspace_guid
 }
 
 output "powervs_ssh_public_key" {
   description = "SSH public key details in PowerVS workspace."
-  value       = module.landing_zone.powervs_ssh_public_key
+  value       = module.standard.powervs_ssh_public_key
 }
 
 output "powervs_management_subnet" {
   description = "PowerVS management subnet details."
-  value       = module.landing_zone.powervs_management_subnet
+  value       = module.standard.powervs_management_subnet
 }
 
 ########################################################
@@ -91,12 +91,12 @@ output "powervs_management_subnet" {
 
 output "transit_gateway_name" {
   description = "Name of the transit gateway."
-  value       = module.landing_zone.transit_gateway_name
+  value       = module.standard.transit_gateway_name
 }
 
 output "transit_gateway_id" {
   description = "ID of the transit gateway."
-  value       = module.landing_zone.transit_gateway_id
+  value       = module.standard.transit_gateway_id
 }
 
 ########################################################
@@ -105,17 +105,17 @@ output "transit_gateway_id" {
 
 output "vpc_names" {
   description = "List of VPC names."
-  value       = module.landing_zone.vpc_names
+  value       = module.standard.vpc_names
 }
 
 output "vsi_list" {
   description = "List of VSI details (name, id, zone, IP, VPC, floating IP)."
-  value       = module.landing_zone.vsi_list
+  value       = module.standard.vsi_list
 }
 
 output "vsi_names" {
   description = "List of VSI names."
-  value       = module.landing_zone.vsi_names
+  value       = module.standard.vsi_names
 }
 
 ########################################################
@@ -133,10 +133,10 @@ output "rac_cluster_nodes" {
     for idx in range(var.rac_nodes) : {
       name          = local.rac_instances[idx].server_name
       id            = local.rac_instances[idx].pvm_instance_id
-      management_ip = local.rac_node_ips[idx].management
-      public_ip     = local.rac_node_ips[idx].public
-      private1_ip   = local.rac_node_ips[idx].private1
-      private2_ip   = local.rac_node_ips[idx].private2
+      management_ip = local.get_ip_by_network[idx][local.mgmt_network_name]
+      public_ip     = local.get_ip_by_network[idx][local.pub_network_name]
+      private1_ip   = local.get_ip_by_network[idx][local.priv1_network_name]
+      private2_ip   = local.get_ip_by_network[idx][local.priv2_network_name]
     }
   ]
 }
@@ -172,10 +172,10 @@ output "oracle_database_name" {
 output "rac_networks" {
   description = "RAC network configuration."
   value = {
-    management = module.landing_zone.powervs_management_subnet
-    public     = local.public_network
-    private1   = local.priv1_network
-    private2   = local.priv2_network
+    management = module.standard.powervs_management_subnet
+    public     = { name = ibm_pi_network.rac_public.pi_network_name, id = ibm_pi_network.rac_public.network_id, cidr = ibm_pi_network.rac_public.pi_cidr }
+    private1   = { name = ibm_pi_network.rac_private1.pi_network_name, id = ibm_pi_network.rac_private1.network_id, cidr = ibm_pi_network.rac_private1.pi_cidr }
+    private2   = { name = ibm_pi_network.rac_private2.pi_network_name, id = ibm_pi_network.rac_private2.network_id, cidr = ibm_pi_network.rac_private2.pi_cidr }
   }
 }
 
@@ -185,7 +185,7 @@ output "rac_networks" {
 
 output "monitoring_instance" {
   description = "IBM Cloud Monitoring instance details."
-  value       = module.landing_zone.monitoring_instance
+  value       = module.standard.monitoring_instance
 }
 
 ########################################################
@@ -194,7 +194,7 @@ output "monitoring_instance" {
 
 output "scc_wp_instance" {
   description = "Security and Compliance Center Workload Protection instance details."
-  value       = module.landing_zone.scc_wp_instance
+  value       = module.standard.scc_wp_instance
 }
 
 ########################################################
@@ -210,23 +210,23 @@ output "ssh_access_instructions" {
     ========================================
 
     1. Access Management (Bastion) Host:
-       ssh root@${module.landing_zone.access_host_or_ip}
+       ssh root@${module.standard.access_host_or_ip}
 
-    2. From Bastion, access RAC nodes:
-       ${join("\n       ", [for idx in range(var.rac_nodes) : "ssh root@${local.rac_node_ips[idx].management}  # ${local.rac_instances[idx].server_name}"])}
+    2. From the bastion, access RAC nodes through the network services VSI (Ansible host):
+       ${join("\n       ", [for idx in range(var.rac_nodes) : "ssh root@${local.get_ip_by_network[idx][local.mgmt_network_name]}  # ${local.rac_instances[idx].server_name}"])}
 
     3. Oracle RAC Database Connection:
        - Database Name: ${var.ora_sid}
-       - SCAN Name: ${local.scan_name}
+       - SCAN Name: ${local.scan_name}.${var.cluster_domain}
        - SCAN IPs: ${join(", ", local.scan_ips_list)}
-       - Connect String: ${var.ora_sid}/${var.ora_sid}@${local.scan_name}:1521/${var.ora_sid}
+       - Connect String: ${var.ora_sid}/<password>@${local.scan_name}.${var.cluster_domain}:1521/${var.ora_sid}
        - Connect as SYSDBA: sqlplus / as sysdba
 
     4. Network Services:
-       - Proxy: ${module.landing_zone.proxy_host_or_ip_port}
-       - DNS: ${module.landing_zone.dns_host_or_ip}
-       - NTP: ${module.landing_zone.ntp_host_or_ip}
-       - NFS: ${module.landing_zone.nfs_host_or_ip_path}
+       - Proxy: ${module.standard.proxy_host_or_ip_port}
+       - DNS: ${module.standard.dns_host_or_ip}
+       - NTP: ${module.standard.ntp_host_or_ip}
+       - NFS: ${module.standard.nfs_host_or_ip_path}
 
     5. RAC Cluster Management:
        - Check cluster status: crsctl stat res -t
@@ -244,16 +244,16 @@ output "ssh_access_instructions" {
 output "rac_cluster_summary" {
   description = "Summary of the Oracle RAC cluster configuration."
   value = {
-    cluster_name  = "${var.prefix}-rac"
+    cluster_name  = var.cluster_name
     node_count    = var.rac_nodes
-    scan_name     = local.scan_name
+    scan_name     = "${local.scan_name}.${var.cluster_domain}"
     scan_ips      = local.scan_ips_list
     database_name = var.ora_sid
     nodes = [
       for idx in range(var.rac_nodes) : {
         hostname      = local.rac_instances[idx].server_name
-        management_ip = local.rac_node_ips[idx].management
-        public_ip     = local.rac_node_ips[idx].public
+        management_ip = local.get_ip_by_network[idx][local.mgmt_network_name]
+        public_ip     = local.get_ip_by_network[idx][local.pub_network_name]
       }
     ]
   }

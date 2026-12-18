@@ -27,7 +27,7 @@ This automated deployable architecture guide demonstrates how to deploy an Oracl
 
 ## Reference Architecture
 
-<img width="450" alt="image" src="https://github.com/nava-dba/terraform-ibm-oracle-powervs-da/blob/main/images/Oracle_DA_SI.svg" />
+<img width="450" alt="image" src="https://github.com/terraform-ibm-modules/terraform-ibm-powervs-oracle/blob/main/images/Oracle_DA_SI.svg" />
 
 Using Terraform, both RHEL and AIX virtual machines are provisioned as part of the deployment. The RHEL VM acts as the Ansible controller, hosting the playbooks required to install and configure the Oracle Database on the AIX system. It is also configured with an NFS server to stage and provide access to the Oracle installation binaries for the AIX VM.
 
@@ -375,7 +375,7 @@ DV              Oracle Database Vault                              VALID
 | Storage Type (ASM or File System JFS2) | oracle_install_type | Oracle storage installation type. Use 'ASM' for Automatic Storage Management (requires Grid Infrastructure binaries in COS and 'cos_oracle_grid_sw_path' set) or 'JFS2' for Journal File System (JFS2).| ASM or JFS2
 | Cloud Object Storage(COS) Credentials | ibmcloud_cos_service_credentials | JSON service credentials for the IBM Cloud Object Storage instance used to access the COS bucket. To generate credentials: IBM Cloud Console > Cloud Object Storage > your instance > Service Credentials > New credential. See [COS Service Credentials](https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-service-credentials) for a JSON example. | | #pragma: allowlist secret
 | COS Oracle Software Storage Configuration | ibmcloud_cos_configuration | IBM Cloud Object Storage (COS) bucket details containing Oracle RAC installation binaries. Do not add a leading '/' to any path. Refer to "Step H" | Refer to "Step H" for sample example |
-| AIX OS Image Name (Optional) | pi_aix_image_name | Name of the IBM PowerVS AIX boot image used to host the Oracle Database. Must be a valid AIX image available in the workspace. To list available images, run: ibmcloud pi images.| Example: 7300-04-00 |
+| AIX OS Image Name (Optional) | pi_aix_image_name | Name of the IBM PowerVS AIX boot image used to host the Oracle Database. Must be a valid AIX image available in the workspace. To list available images, run: ibmcloud pi images.| Example: 7300-04-02 |
 | AIX Instance Configuration(CPU,Mem) (Optional) | pi_aix_instance | Configuration for the IBM PowerVS AIX instance where Oracle Database will be installed. Fields: memory_gb (RAM in GB), cores (number of virtual processors), core_type (shared / capped / dedicated), machine_type (e.g., s1022 or e980), pin_policy (hard / soft), health_status (OK / Warning / Critical). | |
 | Oracle Software Binary Disks (Optional) | pi_oravg_volume | Disk configuration for the Oracle software volume group (oravg). Fields: name (default: oravg), size (disk size in GB), count (number of disks), tier (storage tier, e.g., tier1 or tier3). | |
 | Database Data Disks (Optional) | pi_data_volume | Disk configuration for the DATA. Used as the DATA diskgroup in ASM mode or as DATAVG in JFS2 mode. Fields: name (default: DATA), size (disk size in GB), count (number of disks), tier (storage tier, e.g., tier1 or tier3). |  |

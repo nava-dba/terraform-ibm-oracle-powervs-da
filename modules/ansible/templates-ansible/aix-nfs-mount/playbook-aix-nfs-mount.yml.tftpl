@@ -1,0 +1,44 @@
+# ------------------------------------------------------------------------------
+# Used by the RAC ready-to-go solution only.
+# Mounts the File Storage for VPC NFS share (exported by the network services
+# VSI as <server>:/<share>) on every AIX RAC node. The IBM RAC collection
+# expects an export path equal to the mount point and runs 'showmount' against
+# it; it skips its own NFS tasks when the filesystem is already defined in
+# /etc/filesystems, so the share is mounted here beforehand.
+#
+# This playbook uses the ibm.power_aix collection, available on ansible galaxy
+# https://galaxy.ansible.com/ui/repo/published/ibm/power_aix/
+# ------------------------------------------------------------------------------
+---
+- name: Mount File Storage NFS share on AIX RAC nodes
+  hosts: all
+  gather_facts: false
+  collections:
+    - ibm.power_aix
+
+  vars:
+    ora_nfs_host: "${ORA_NFS_HOST}"
+    ora_nfs_device: "${ORA_NFS_DEVICE}"
+    ora_nfs_filesystem: "${NFS_MOUNT}"
+
+  tasks:
+    - name: Create NFS filesystem definition
+      ibm.power_aix.filesystem:
+        device: "{{ ora_nfs_device }}"
+        nfs_server: "{{ ora_nfs_host }}"
+        filesystem: "{{ ora_nfs_filesystem }}"
+        state: present
+
+    - name: Check if NFS filesystem is already mounted
+      ansible.builtin.shell: "mount | grep -w '{{ ora_nfs_filesystem }}' || true"
+      register: nfs_mounted
+      changed_when: false
+
+    - name: Mount NFS filesystem
+      ibm.power_aix.mount:
+        mount_dir: "{{ ora_nfs_filesystem }}"
+      when: nfs_mounted.stdout == ""
+
+    - name: Verify NFS filesystem is mounted
+      ansible.builtin.shell: "df -g {{ ora_nfs_filesystem }}"
+      changed_when: false

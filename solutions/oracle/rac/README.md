@@ -29,7 +29,7 @@ This automated deployable architecture guide demonstrates how to deploy an Oracl
 
 ## Reference Architecture
 
-<img width="450" alt="image" src="https://github.com/nava-dba/terraform-ibm-oracle-powervs-da/blob/main/images/Oracle_DA_RAC.svg" />
+<img width="450" alt="image" src="https://github.com/terraform-ibm-modules/terraform-ibm-powervs-oracle/blob/main/images/Oracle_DA_RAC.svg" />
 
 Using Terraform, both RHEL and AIX virtual machines are provisioned as part of the deployment. The RHEL VM acts as the Ansible controller, hosting the playbooks required to install and configure the Oracle Database on the AIX system. It is also configured with an NFS server to stage and provide access to the Oracle installation binaries for the AIX VMs and DNS server for the name resolution of RAC VIPs.
 
@@ -407,7 +407,7 @@ DV              Oracle Database Vault                              VALID
 | Oracle SYS Password | ora_db_password | Password for Oracle database administrative users (SYS, SYSTEM). Must meet Oracle password complexity requirements: minimum 8 characters, include at least one uppercase letter, one lowercase letter, and one number. |
 | Cloud Object Storage(COS) Credentials | ibmcloud_cos_service_credentials | JSON service credentials for the IBM Cloud Object Storage instance used to access the COS bucket. To generate credentials: IBM Cloud Console > Cloud Object Storage > your instance > Service Credentials > New credential. See [COS Service Credentials](https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-service-credentials) for a JSON example. | | #pragma: allowlist secret
 | COS Oracle Software Storage Configuration | ibmcloud_cos_configuration | IBM Cloud Object Storage (COS) bucket details containing Oracle RAC installation binaries. Do not add a leading '/' to any path. Refer to "Step H" | Refer to "Step H" for sample example |
-| AIX OS Image Name (Optional) | pi_aix_image_name | Name of the IBM PowerVS AIX boot image used to host the Oracle Database. Must be a valid AIX image available in the workspace. To list available images, run: ibmcloud pi images.| Example: 7300-04-00 |
+| AIX OS Image Name (Optional) | pi_aix_image_name | Name of the IBM PowerVS AIX boot image used to host the Oracle Database. Must be a valid AIX image available in the workspace. To list available images, run: ibmcloud pi images.| Example: 7300-04-02 |
 | Number of RAC Nodes | rac_nodes | Number of Oracle RAC nodes to create. Minimum is 2 (required for RAC). All nodes will be provisioned with the same AIX image and instance configuration defined . For more information on Oracle RAC architecture, see [Oracle RAC Documentation](https://docs.oracle.com/en/database/oracle/oracle-database/19/racad/introduction-to-oracle-rac.html)." | 2
 | Oracle Server Time Zone (Optional) | time_zone | Example: US Pacific (Los Angeles) |
 | Cluster Domain Name (Optional) | cluster_domain | DNS domain name for the Oracle RAC cluster. Used to construct fully qualified hostnames for cluster nodes and the SCAN name. This domain must be resolvable within your network." | Example: example.com |

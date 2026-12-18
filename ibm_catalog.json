@@ -270,20 +270,20 @@
               "key": "pi_aix_image_name",
               "display_name": "AIX OS Image Name",
               "type": "string",
-              "default_value": "7300-04-00",
+              "default_value": "7300-04-02",
               "required": false,
               "options": [
                 {
-                  "displayname": "7200-05-11",
-                  "value": "7200-05-11"
+                  "displayname": "7200-05-13",
+                  "value": "7200-05-13"
                 },
                 {
-                  "displayname": "7300-03-01",
-                  "value": "7300-03-01"
+                  "displayname": "7300-03-03",
+                  "value": "7300-03-03"
                 },
                 {
-                  "displayname": "7300-04-00",
-                  "value": "7300-04-00"
+                  "displayname": "7300-04-02",
+                  "value": "7300-04-02"
                 }
               ]
             },
@@ -747,20 +747,20 @@
               "key": "pi_aix_image_name",
               "display_name": "AIX OS Image Name",
               "type": "string",
-              "default_value": "7300-04-00",
+              "default_value": "7300-04-02",
               "required": false,
               "options": [
                 {
-                  "displayname": "7200-05-11",
-                  "value": "7200-05-11"
+                  "displayname": "7200-05-13",
+                  "value": "7200-05-13"
                 },
                 {
-                  "displayname": "7300-03-01",
-                  "value": "7300-03-01"
+                  "displayname": "7300-03-03",
+                  "value": "7300-03-03"
                 },
                 {
-                  "displayname": "7300-04-00",
-                  "value": "7300-04-00"
+                  "displayname": "7300-04-02",
+                  "value": "7300-04-02"
                 }
               ]
             },
@@ -1256,24 +1256,20 @@
               "key": "pi_aix_image_name",
               "display_name": "AIX OS Image Name",
               "type": "string",
-              "default_value": "7300-04-00",
+              "default_value": "7300-04-02",
               "required": false,
               "options": [
                 {
-                  "displayname": "7200-05-11",
-                  "value": "7200-05-11"
+                  "displayname": "7200-05-13",
+                  "value": "7200-05-13"
                 },
                 {
-                  "displayname": "7300-03-01",
-                  "value": "7300-03-01"
+                  "displayname": "7300-03-03",
+                  "value": "7300-03-03"
                 },
                 {
-                  "displayname": "7300-04-00",
-                  "value": "7300-04-00"
-                },
-                {
-                  "displayname": "7300-03-02",
-                  "value": "7300-03-02"
+                  "displayname": "7300-04-02",
+                  "value": "7300-04-02"
                 }
               ]
             },
@@ -1604,7 +1600,7 @@
               {
                 "diagram": {
                   "caption": "Oracle SI One Click on Power Virtual Server with VPC Landing Zone",
-                  "url": "https://raw.githubusercontent.com/nava-dba/terraform-ibm-oracle-powervs-da/e885e2ef72d5370c1f49e99019806f75e7cb9743/images/Oracle_DA_SI_FA.svg",
+                  "url": "https://raw.githubusercontent.com/terraform-ibm-modules/terraform-ibm-powervs-oracle/6c16e468236f9471cddba01e485c3d27ba37718c/images/Oracle_DA_SI_FA.svg",
                   "type": "image/svg+xml"
                 },
                 "description": "This fully automated deployable architecture provisions Oracle Database Single Instance on IBM Power Virtual Server with complete VPC landing zone integration. It creates VPC infrastructure, PowerVS workspace, network services (SQUID proxy, DNS, NTP, NFS), and deploys Oracle Database 19c on AIX with automated installation via Ansible."
@@ -1659,7 +1655,7 @@
               "type": "string",
               "required": true,
               "default_value": "",
-              "description": "IBM Cloud data center location where IBM PowerVS infrastructure will be created (e.g., dal10, eu-de-1, lon04). The VPC region is derived automatically from this zone."
+              "description": "IBM Cloud data center location where IBM PowerVS infrastructure will be created (e.g., dal10, eu-de-1, lon04). The VPC region is derived automatically from this zone. See all available zones at [IBM PowerVS Cloud Regions](https://www.ibm.com/docs/en/power-virtual-server?topic=locations-cloud-regions)"
             },
             {
               "key": "powervs_resource_group_name",
@@ -1690,12 +1686,36 @@
               "required": false
             },
             {
+              "key": "rac_public_cidr",
+              "display_name": "RAC Public Network CIDR",
+              "type": "string",
+              "default_value": "172.16.10.0/24",
+              "required": false,
+              "description": "Network CIDR of the Oracle RAC public network (client connections, node VIPs and SCAN). Must be a private (RFC 1918) network address with a prefix length of /24 or larger, because the last IPs (.241 - .254) are reserved for the SCAN and node VIPs. It must not overlap with any other network of this deployment."
+            },
+            {
+              "key": "rac_private1_cidr",
+              "display_name": "RAC Private Network 1 CIDR",
+              "type": "string",
+              "default_value": "10.60.30.0/28",
+              "required": false,
+              "description": "Network CIDR of the first Oracle RAC private interconnect network (cluster heartbeat). Must be a private (RFC 1918) network address with a prefix length of /28 or larger. It must not overlap with any other network of this deployment."
+            },
+            {
+              "key": "rac_private2_cidr",
+              "display_name": "RAC Private Network 2 CIDR",
+              "type": "string",
+              "default_value": "10.50.20.0/28",
+              "required": false,
+              "description": "Network CIDR of the second Oracle RAC private interconnect network (cluster heartbeat). Must be a private (RFC 1918) network address with a prefix length of /28 or larger. It must not overlap with any other network of this deployment."
+            },
+            {
               "key": "external_access_ip",
               "display_name": "External Access IP (CIDR)",
               "type": "string",
               "default_value": "0.0.0.0/0",
               "required": true,
-              "description": "Source IP/CIDR for SSH access. Use your public IP for security (e.g., 203.0.113.5/32)"
+              "description": "Source IP/CIDR for SSH access. Use your public IP for security (e.g., 203.0.113.5/32). The default value 0.0.0.0/0 makes the resources publicly accessible."
             },
             {
               "key": "ssh_public_key",
@@ -1762,31 +1782,27 @@
               "key": "pi_aix_image_name",
               "display_name": "AIX OS Image Name",
               "type": "string",
-              "default_value": "7300-04-00",
+              "default_value": "7300-04-02",
               "required": false,
               "options": [
                 {
-                  "displayname": "7200-05-11",
-                  "value": "7200-05-11"
+                  "displayname": "7200-05-13",
+                  "value": "7200-05-13"
                 },
                 {
-                  "displayname": "7300-03-01",
-                  "value": "7300-03-01"
+                  "displayname": "7300-03-03",
+                  "value": "7300-03-03"
                 },
                 {
-                  "displayname": "7300-04-00",
-                  "value": "7300-04-00"
-                },
-                {
-                  "displayname": "7300-03-02",
-                  "value": "7300-03-02"
+                  "displayname": "7300-04-02",
+                  "value": "7300-04-02"
                 }
               ]
             },
             {
               "key": "pi_aix_instance",
               "display_name": "AIX Instance Configuration(CPU,Mem)",
-              "description": "Configuration for the IBM PowerVS AIX instance where Oracle Database will be installed. IMPORTANT: memory_gb must be at least 16GB. Fields: memory_gb (RAM in GB, minimum 16GB required), cores (number of virtual processors), core_type (shared | capped | dedicated), machine_type (e.g., s1022 or e980), pin_policy (hard | soft), health_status (OK | Warning | Critical).",
+              "description": "Configuration for the IBM PowerVS AIX instance where Oracle RAC will be installed. This configuration is applied to each RAC node. IMPORTANT: memory_gb must be at least 24GB. Fields: memory_gb (RAM in GB, minimum 24GB required), cores (number of virtual processors), core_type (shared | capped | dedicated), machine_type (e.g., s1022 or e980), pin_policy (hard | soft), health_status (OK | Warning | Critical).",
               "required": false,
               "custom_config": {
                 "grouping": "deployment",
@@ -1794,7 +1810,7 @@
                 "type": "json_editor"
               },
               "default_value": {
-                "memory_gb": "16",
+                "memory_gb": "24",
                 "cores": null,
                 "core_type": "shared",
                 "machine_type": "s1022",
@@ -2052,6 +2068,122 @@
                 }
               ],
               "custom_config": {}
+            },
+            {
+              "key": "time_zone",
+              "display_name": "Oracle Server Time Zone",
+              "type": "string",
+              "default_value": "America/Los_Angeles",
+              "required": false,
+              "options": [
+                {
+                  "displayname": "US Pacific (Los Angeles)",
+                  "value": "America/Los_Angeles"
+                },
+                {
+                  "displayname": "US Eastern (New York)",
+                  "value": "America/New_York"
+                },
+                {
+                  "displayname": "UTC",
+                  "value": "UTC"
+                },
+                {
+                  "displayname": "UK (London)",
+                  "value": "Europe/London"
+                },
+                {
+                  "displayname": "India (Kolkata)",
+                  "value": "Asia/Kolkata"
+                }
+              ]
+            },
+            {
+              "key": "ru_version",
+              "display_name": "Oracle Patch Version (RU)",
+              "default_value": "19.30",
+              "type": "string",
+              "required": true,
+              "options": [
+                {
+                  "displayname": "RU 19.15",
+                  "value": "19.15"
+                },
+                {
+                  "displayname": "RU 19.16",
+                  "value": "19.16"
+                },
+                {
+                  "displayname": "RU 19.17",
+                  "value": "19.17"
+                },
+                {
+                  "displayname": "RU 19.18",
+                  "value": "19.18"
+                },
+                {
+                  "displayname": "RU 19.19",
+                  "value": "19.19"
+                },
+                {
+                  "displayname": "RU 19.20",
+                  "value": "19.20"
+                },
+                {
+                  "displayname": "RU 19.21",
+                  "value": "19.21"
+                },
+                {
+                  "displayname": "RU 19.22",
+                  "value": "19.22"
+                },
+                {
+                  "displayname": "RU 19.23",
+                  "value": "19.23"
+                },
+                {
+                  "displayname": "RU 19.24",
+                  "value": "19.24"
+                },
+                {
+                  "displayname": "RU 19.25",
+                  "value": "19.25"
+                },
+                {
+                  "displayname": "RU 19.26",
+                  "value": "19.26"
+                },
+                {
+                  "displayname": "RU 19.27",
+                  "value": "19.27"
+                },
+                {
+                  "displayname": "RU 19.28",
+                  "value": "19.28"
+                },
+                {
+                  "displayname": "RU 19.29",
+                  "value": "19.29"
+                },
+                {
+                  "displayname": "RU 19.30",
+                  "value": "19.30"
+                }
+              ]
+            },
+            {
+              "key": "cluster_domain",
+              "display_name": "Cluster Domain Name",
+              "default_value": "da.com",
+              "type": "string",
+              "required": false
+            },
+            {
+              "key": "cluster_name",
+              "display_name": "RAC Cluster Name",
+              "default_value": "orac-cluster",
+              "type": "string",
+              "required": true
             }
           ],
           "iam_permissions": [

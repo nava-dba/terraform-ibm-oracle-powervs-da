@@ -1,5 +1,5 @@
 ########################################################
-# Local Variables and Configuration for Oracle RAC
+# Local Variables and Configuration
 ########################################################
 
 locals {
@@ -61,44 +61,90 @@ locals {
   # NFS mount point for Oracle binaries
   nfs_mount = "/nfs"
 
-  # RAC-specific configuration
-  scan_name = "${var.prefix}-scan"
+  # All networks of this deployment, converted to numeric ranges (start, size) to detect overlapping CIDRs.
+  # IPs .241 - .254 of the RAC public network are reserved for SCAN and node VIPs.
+  all_cidrs = merge(
+    {
+      powervs_management = var.powervs_management_network_cidr
+      rac_public         = var.rac_public_cidr
+      rac_private1       = var.rac_private1_cidr
+      rac_private2       = var.rac_private2_cidr
+      vpc_vpn            = var.vpc_subnet_cidrs.vpn
+      vpc_mgmt           = var.vpc_subnet_cidrs.mgmt
+      vpc_vpe            = var.vpc_subnet_cidrs.vpe
+      vpc_edge           = var.vpc_subnet_cidrs.edge
+    },
+    var.client_to_site_vpn.enable ? { vpn_client_pool = var.client_to_site_vpn.client_ip_pool } : {}
+  )
 
-  # AIX network interfaces for RAC
+  cidr_ranges = {
+    for name, cidr in local.all_cidrs : name => {
+      start = (
+        tonumber(split(".", cidrhost(cidr, 0))[0]) * 16777216 +
+        tonumber(split(".", cidrhost(cidr, 0))[1]) * 65536 +
+        tonumber(split(".", cidrhost(cidr, 0))[2]) * 256 +
+        tonumber(split(".", cidrhost(cidr, 0))[3])
+      )
+      size = pow(2, 32 - tonumber(split("/", cidr)[1]))
+    }
+  }
+
+  cidr_names = keys(local.all_cidrs)
+
+  overlapping_cidrs = flatten([
+    for i, a in local.cidr_names : [
+      for j, b in local.cidr_names :
+      "${a} (${local.all_cidrs[a]}) and ${b} (${local.all_cidrs[b]})"
+      if i < j &&
+      local.cidr_ranges[a].start < local.cidr_ranges[b].start + local.cidr_ranges[b].size &&
+      local.cidr_ranges[b].start < local.cidr_ranges[a].start + local.cidr_ranges[a].size
+    ]
+  ])
+
+  # Oracle version and SCAN name. The SCAN name must match 'scanName' in rac_vars.yml.tftpl
+  ora_version = "19c"
+  scan_name   = "orac-scan"
+
+  # AIX network interfaces for RAC. Order of attachment: management (en0), public, private1, private2
   aix_network_interfaces = {
     public   = "en1"
     private1 = "en2"
     private2 = "en3"
   }
 
-  # Automatically created RAC networks (public, private1, private2)
-  # Management network is added separately via concat in instance resource
-  powervs_rac_networks_auto = [
-    # Index 0: RAC Public network
-    {
-      name = ibm_pi_network.rac_public.pi_network_name
-      id   = ibm_pi_network.rac_public.network_id
-      cidr = ibm_pi_network.rac_public.pi_cidr
-    },
-    # Index 1: RAC Private1 network
-    {
-      name = ibm_pi_network.rac_private1.pi_network_name
-      id   = ibm_pi_network.rac_private1.network_id
-      cidr = ibm_pi_network.rac_private1.pi_cidr
-    },
-    # Index 2: RAC Private2 network
-    {
-      name = ibm_pi_network.rac_private2.pi_network_name
-      id   = ibm_pi_network.rac_private2.network_id
-      cidr = ibm_pi_network.rac_private2.pi_cidr
+  # Workspace created by the landing zone
+  workspace_guid = module.standard.powervs_workspace_guid
+
+  # Network services configuration for PowerVS instances
+  powervs_network_services_config = {
+    squid = {
+      enable               = true
+      squid_server_ip_port = module.standard.proxy_host_or_ip_port
+      no_proxy_hosts       = "161.0.0.0/8,${var.vpc_subnet_cidrs.vpn},${var.vpc_subnet_cidrs.mgmt},${var.vpc_subnet_cidrs.vpe},${var.vpc_subnet_cidrs.edge},${var.powervs_management_network_cidr},${var.rac_public_cidr},${var.client_to_site_vpn.client_ip_pool}"
     }
-  ]
+  }
+
+  ########################################################
+  # AIX instance configuration
+  ########################################################
+
+  # CPU cores with fallback to 0.25 if not specified
+  pi_aix_cpu_cores = coalesce(
+    try(var.pi_aix_instance.cores, null),
+    0.25
+  )
 
   ########################################################
   # Storage configuration
   ########################################################
 
-  # CRSDG volume configuration
+  pi_boot_volume = {
+    name  = "rootvg"
+    size  = "40"
+    count = "1"
+    tier  = "tier1"
+  }
+
   pi_crsdg_volume = {
     name  = "CRSDG"
     size  = "1"
@@ -108,7 +154,6 @@ locals {
 
   # Dynamic GIMR sizing based on RAC nodes
   # Formula: 20GB base + (5GB per additional node beyond 2)
-  # 2 nodes = 40GB total, 4 nodes = 50GB total, 8 nodes = 70GB total
   gimr_size_per_disk = var.rac_nodes <= 2 ? "20" : tostring(20 + ((var.rac_nodes - 2) * 5))
 
   pi_gimr_volume = {
@@ -125,32 +170,61 @@ locals {
     tier  = "tier3"
   }
 
-  # Expand shared volumes into individual disks
+  # --- oravg: node-local, multiple disks per node ---
+  expanded_oravg_volumes = flatten([
+    for node_idx in range(var.rac_nodes) : [
+      for vol_idx in range(tonumber(var.pi_oravg_volume.count)) : {
+        node_index = node_idx
+        vol_index  = vol_idx
+        name       = "${lower(var.pi_oravg_volume.name)}-${vol_idx + 1}"
+        size       = var.pi_oravg_volume.size
+        tier       = var.pi_oravg_volume.tier
+      }
+    ]
+  ])
+
+  total_oravg_volumes = var.rac_nodes * tonumber(var.pi_oravg_volume.count)
+
+  # --- arch: node-local, non-shared ---
+  expanded_arch_volumes = flatten([
+    for node_idx in range(var.rac_nodes) : [
+      for vol_idx in range(tonumber(local.pi_arc_volume.count)) : {
+        node_index = node_idx
+        vol_index  = vol_idx
+        name       = "${local.pi_arc_volume.name}-${vol_idx + 1}"
+        size       = local.pi_arc_volume.size
+        tier       = local.pi_arc_volume.tier
+      }
+    ]
+  ])
+
+  total_arch_volumes = var.rac_nodes * tonumber(local.pi_arc_volume.count)
+
+  # --- shared volumes: CRSDG, DATA, REDO, GIMR ---
   expanded_shared_volumes = flatten([
     for vol in [local.pi_crsdg_volume, var.pi_data_volume, var.pi_redo_volume, local.pi_gimr_volume] : [
       for i in range(tonumber(vol.count)) : {
-        name = "${vol.name}-${i + 1}"
+        name = "${lower(vol.name)}-${i + 1}"
         size = vol.size
         tier = vol.tier
       }
     ]
   ])
 
-  shared_asm_count = length(local.expanded_shared_volumes)
+  shared_count = length(local.expanded_shared_volumes)
 
-  # Calculate total sizes for Ansible (subtract 1GB for VG overhead)
-  oravg_total_size = tonumber(var.pi_oravg_volume.size) * tonumber(var.pi_oravg_volume.count)
-  data_total_size  = tonumber(var.pi_data_volume.size) * tonumber(var.pi_data_volume.count)
-  redo_total_size  = tonumber(var.pi_redo_volume.size) * tonumber(var.pi_redo_volume.count)
-  gimr_total_size  = tonumber(local.pi_gimr_volume.size) * tonumber(local.pi_gimr_volume.count)
-  arch_total_size  = tonumber(local.pi_arc_volume.size) * tonumber(local.pi_arc_volume.count)
+  # Total oravg size for Ansible (subtract 1GB for VG overhead)
+  oravg_total_size = (tonumber(var.pi_oravg_volume.size) * tonumber(var.pi_oravg_volume.count)) - 1
 
-  # COS service credentials
+  ########################################################
+  # COS service credentials and download configurations
+  # Binaries are downloaded to the File Storage share on the network services VSI
+  ########################################################
+
   cos_service_credentials  = jsondecode(var.ibmcloud_cos_service_credentials)
   cos_apikey               = local.cos_service_credentials.apikey
   cos_resource_instance_id = local.cos_service_credentials.resource_instance_id
 
-  # COS configurations for Oracle binaries
   ibmcloud_cos_oracle_configuration = {
     cos_apikey               = local.cos_apikey
     cos_region               = var.ibmcloud_cos_configuration.cos_region
@@ -187,53 +261,12 @@ locals {
     download_dir_path        = local.nfs_mount
   }
 
-  ibmcloud_cos_cluvfy_configuration = var.ibmcloud_cos_configuration.cos_oracle_cluvfy_file_path != null ? {
+  ibmcloud_cos_cluvfy_configuration = {
     cos_apikey               = local.cos_apikey
     cos_region               = var.ibmcloud_cos_configuration.cos_region
     cos_resource_instance_id = local.cos_resource_instance_id
     cos_bucket_name          = var.ibmcloud_cos_configuration.cos_bucket_name
     cos_dir_name             = var.ibmcloud_cos_configuration.cos_oracle_cluvfy_file_path
     download_dir_path        = local.nfs_mount
-  } : null
-
-  # Network details for RAC configuration
-  # RAC networks: [0]=public, [1]=priv1, [2]=priv2
-  public_network = local.powervs_rac_networks_auto[0]
-  priv1_network  = local.powervs_rac_networks_auto[1]
-  priv2_network  = local.powervs_rac_networks_auto[2]
-
-  # Auto-generate SCAN IPs from public network CIDR
-  scan_ips_list = local.public_network != null ? [
-    cidrhost(local.public_network.cidr, 241),
-    cidrhost(local.public_network.cidr, 242),
-    cidrhost(local.public_network.cidr, 243)
-  ] : []
-
-  # Ansible playbook variables for Oracle RAC installation
-  # Uses File Storage NFS discovered from Network Services VSI
-  playbook_oracle_rac_install_vars = {
-    ORA_NFS_HOST       = local.nfs_server
-    ORA_NFS_DEVICE     = local.nfs_device # NFS export path for mounting
-    DATABASE_SW        = "${local.nfs_mount}/${var.ibmcloud_cos_configuration.cos_oracle_database_sw_path}"
-    GRID_SW            = "${local.nfs_mount}/${var.ibmcloud_cos_configuration.cos_oracle_grid_sw_path}"
-    RU_FILE            = "${local.nfs_mount}/${var.ibmcloud_cos_configuration.cos_oracle_ru_file_path}"
-    OPATCH_FILE        = "${local.nfs_mount}/${var.ibmcloud_cos_configuration.cos_oracle_opatch_file_path}"
-    CLUVFY_FILE        = local.ibmcloud_cos_cluvfy_configuration != null ? "${local.nfs_mount}/${var.ibmcloud_cos_configuration.cos_oracle_cluvfy_file_path}" : ""
-    ORA_SID            = var.ora_sid
-    ORA_DB_PASSWORD    = var.ora_db_password
-    REDOLOG_SIZE_IN_MB = var.redolog_size_in_mb
-    SCAN_NAME          = local.scan_name
-    SCAN_IPS           = join(",", local.scan_ips_list)
-    RAC_NODE_COUNT     = var.rac_nodes
-    # Pass calculated sizes to Ansible (subtract 1GB for VG overhead)
-    ORAVG_SIZE = tostring(local.oravg_total_size - 1)
-    DATA_SIZE  = tostring(local.data_total_size - 1)
-    REDO_SIZE  = tostring(local.redo_total_size - 1)
-    GIMR_SIZE  = tostring(local.gimr_total_size - 1)
-    ARCH_SIZE  = tostring(local.arch_total_size - 1)
-    # Network interface names
-    PUBLIC_INTERFACE   = local.aix_network_interfaces.public
-    PRIVATE1_INTERFACE = local.aix_network_interfaces.private1
-    PRIVATE2_INTERFACE = local.aix_network_interfaces.private2
   }
 }

@@ -1,0 +1,100 @@
+# ------------------------------------------------------------------------------
+# Used by the RAC ready-to-go solution only.
+# Runs on the network services VSI (which already runs BIND as a DNS forwarder
+# and acts as the Ansible host). It:
+#   1. adds the RAC node management IPs to /etc/hosts so that the Ansible host
+#      can reach the AIX nodes by host name
+#   2. adds an authoritative zone for the cluster domain with the node, node-VIP
+#      and SCAN records required by Oracle Grid Infrastructure
+# The existing forwarder configuration of named is left untouched.
+# ------------------------------------------------------------------------------
+---
+- name: Configure RAC DNS zone and host entries on the network services VSI
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    dns_server_ip: "${dns_server_ip}"
+    dns_domain_name: "${dns_domain_name}"
+    scan_name: "${scan_name}"
+    scan_ips: ${scan_ips}
+    rac_nodes: ${rac_nodes}
+
+  tasks:
+    - name: Add RAC node management IPs to /etc/hosts
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^\S+\s+{{ item.hostname }}$'
+        line: "{{ item.mgmt_ip }} {{ item.hostname }}"
+      loop: "{{ rac_nodes }}"
+      loop_control:
+        label: "{{ item.hostname }}"
+
+    - name: Get zone serial number
+      ansible.builtin.command: date +%s
+      register: zone_serial
+      changed_when: false
+
+    - name: Create forward zone file for {{ dns_domain_name }}
+      ansible.builtin.copy:
+        dest: "/var/named/named.{{ dns_domain_name }}"
+        owner: root
+        group: named
+        mode: '0640'
+        content: |
+          $TTL 86400
+          @   IN  SOA ns1.{{ dns_domain_name }}. root.{{ dns_domain_name }}. (
+                  {{ zone_serial.stdout }}
+                  3600
+                  600
+                  3600000
+                  86400
+          )
+              IN  NS  ns1.{{ dns_domain_name }}.
+
+          ns1   IN  A   {{ dns_server_ip }}
+          {% for node in rac_nodes %}
+          {{ node.hostname }}      IN  A   {{ node.pub_ip }}
+          {{ node.hostname }}-vip  IN  A   {{ node.vip }}
+          {% endfor %}
+          {% for ip in scan_ips %}
+          {{ scan_name }}  IN  A   {{ ip }}
+          {% endfor %}
+      register: zone_file
+
+    - name: Add cluster zone to /etc/named.conf
+      ansible.builtin.blockinfile:
+        path: /etc/named.conf
+        marker: "// {mark} RAC CLUSTER ZONE"
+        block: |
+          zone "{{ dns_domain_name }}" IN {
+              type master;
+              file "named.{{ dns_domain_name }}";
+              allow-query { allowed_clients; };
+          };
+      register: named_conf
+
+    - name: Restore SELinux context on named files
+      ansible.builtin.command: restorecon -R /var/named
+      changed_when: false
+      failed_when: false
+
+    - name: Validate named configuration
+      ansible.builtin.command: named-checkconf /etc/named.conf
+      changed_when: false
+
+    - name: Validate cluster zone
+      ansible.builtin.command: "named-checkzone {{ dns_domain_name }} /var/named/named.{{ dns_domain_name }}"
+      changed_when: false
+
+    - name: Restart named service
+      ansible.builtin.service:
+        name: named
+        state: restarted
+        enabled: true
+      when: zone_file.changed or named_conf.changed
+
+    - name: Display configured RAC DNS records
+      ansible.builtin.debug:
+        msg: "Zone {{ dns_domain_name }}: {{ rac_nodes | length }} RAC nodes, SCAN {{ scan_name }} -> {{ scan_ips }}"
