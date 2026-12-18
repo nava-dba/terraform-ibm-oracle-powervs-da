@@ -27,7 +27,7 @@ variable "ssh_public_key" {
 }
 
 variable "ssh_private_key" {
-  description = "RSA private SSH key corresponding to the public key referenced by 'pi_ssh_public_key_name'. Used to connect to IBM PowerVS instances during provisioning. The key is stored temporarily and deleted after use. To generate a key pair on the bastion host, run: ssh-keygen -t rsa, then copy the output of: cat ~/.ssh/id_rsa. For more information, see [SSH keys](https://cloud.ibm.com/docs/vpc?topic=vpc-ssh-keys)."
+  description = "RSA private SSH key corresponding to the public key referenced by 'ssh_public_key'. Used to connect to IBM PowerVS instances during provisioning. The key is stored temporarily and deleted after use. To generate a key pair, run: ssh-keygen -t rsa. For more information, see [SSH keys](https://cloud.ibm.com/docs/vpc?topic=vpc-ssh-keys)."
   type        = string
   sensitive   = true
 }
@@ -79,10 +79,10 @@ variable "ibmcloud_cos_configuration" {
     cos_region                  = string
     cos_bucket_name             = string
     cos_oracle_database_sw_path = string
-    cos_oracle_grid_sw_path     = optional(string)
+    cos_oracle_grid_sw_path     = string
     cos_oracle_ru_file_path     = string
     cos_oracle_opatch_file_path = string
-    cos_oracle_cluvfy_file_path = optional(string)
+    cos_oracle_cluvfy_file_path = string
   })
 }
 
@@ -141,7 +141,7 @@ variable "redolog_size_in_mb" {
 ############################################
 
 variable "pi_user_tags" {
-  description = "List of tag names to apply to all IBM Cloud PowerVS instances and volumes created by this module. Cannot be null and use proper format."
+  description = "List of tag names to apply to all IBM Cloud resources created (PowerVS and VPC). Used for cost tracking and resource organization."
   type        = list(string)
 }
 
@@ -181,6 +181,29 @@ variable "root_password" {
   sensitive   = true
 }
 
+variable "time_zone" {
+  description = "Time zone to configure on all Oracle RAC AIX virtual server instances (e.g., UTC, America/New_York, America/Los_Angeles). All RAC nodes must use the same time zone."
+  type        = string
+  default     = "America/Los_Angeles"
+}
+
+variable "ru_version" {
+  description = "Oracle Release Update (RU) patch version to apply to both Grid Infrastructure and the Database (e.g., 19.20). This must match the RU patch zip uploaded to the COS bucket at 'cos_oracle_ru_file_path'. Find available RU patches on [Oracle MOS (note 2521164.1)](https://support.oracle.com/epmos/faces/DocumentDisplay?id=2521164.1)."
+  type        = string
+}
+
+variable "cluster_domain" {
+  description = "DNS domain name for the Oracle RAC cluster (e.g., example.com). Used to construct fully qualified hostnames for cluster nodes and the SCAN name. A DNS zone for this domain is created on the network services VSI."
+  type        = string
+  default     = "da.com"
+}
+
+variable "cluster_name" {
+  description = "Name for the Oracle RAC cluster (e.g., orac-cluster). Used internally by Oracle Clusterware to identify the cluster. Must be unique within the domain and contain only alphanumeric characters and hyphens. For more information, see [Oracle Clusterware Administration](https://docs.oracle.com/en/database/oracle/oracle-database/19/cwadd/oracle-clusterware-administration.html)."
+  type        = string
+  default     = "orac-cluster"
+}
+
 #####################################################
 # Ready-to-Go Specific Parameters
 #####################################################
@@ -199,6 +222,81 @@ variable "powervs_management_network_cidr" {
   description = "Network CIDR for PowerVS management network (e.g., '10.51.0.0/24')."
   type        = string
   default     = "10.51.0.0/24"
+}
+
+variable "rac_public_cidr" {
+  description = "Network CIDR of the Oracle RAC public network (client connections, node VIPs and SCAN). Must be a private (RFC 1918) network address with a prefix length of /24 or larger, because the last IPs (.241 - .254) are reserved for the SCAN and node VIPs. It must not overlap with any other network of this deployment (e.g., '172.16.10.0/24')."
+  type        = string
+  default     = "172.16.10.0/24"
+
+  validation {
+    condition     = can(cidrhost(var.rac_public_cidr, 0)) ? cidrhost(var.rac_public_cidr, 0) == split("/", var.rac_public_cidr)[0] : false
+    error_message = "The RAC public network must be a valid IPv4 CIDR given as its network address (e.g., 172.16.10.0/24)."
+  }
+
+  validation {
+    condition     = can(cidrhost(var.rac_public_cidr, 0)) ? tonumber(split("/", var.rac_public_cidr)[1]) <= 24 : true
+    error_message = "The RAC public network must have a prefix length of /24 or larger to hold the instance IPs plus the reserved SCAN and VIP addresses."
+  }
+
+  validation {
+    condition = can(cidrhost(var.rac_public_cidr, 0)) ? (
+      tonumber(split(".", cidrhost(var.rac_public_cidr, 0))[0]) == 10 ||
+      (tonumber(split(".", cidrhost(var.rac_public_cidr, 0))[0]) == 172 && tonumber(split(".", cidrhost(var.rac_public_cidr, 0))[1]) >= 16 && tonumber(split(".", cidrhost(var.rac_public_cidr, 0))[1]) <= 31) ||
+      (tonumber(split(".", cidrhost(var.rac_public_cidr, 0))[0]) == 192 && tonumber(split(".", cidrhost(var.rac_public_cidr, 0))[1]) == 168)
+    ) : true
+    error_message = "The RAC public network must be a private (RFC 1918) range: 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16."
+  }
+}
+
+variable "rac_private1_cidr" {
+  description = "Network CIDR of the first Oracle RAC private interconnect network (cluster heartbeat). Must be a private (RFC 1918) network address with a prefix length of /28 or larger. It must not overlap with any other network of this deployment (e.g., '10.60.30.0/28')."
+  type        = string
+  default     = "10.60.30.0/28"
+
+  validation {
+    condition     = can(cidrhost(var.rac_private1_cidr, 0)) ? cidrhost(var.rac_private1_cidr, 0) == split("/", var.rac_private1_cidr)[0] : false
+    error_message = "The RAC private network 1 must be a valid IPv4 CIDR given as its network address (e.g., 10.60.30.0/28)."
+  }
+
+  validation {
+    condition     = can(cidrhost(var.rac_private1_cidr, 0)) ? tonumber(split("/", var.rac_private1_cidr)[1]) <= 28 : true
+    error_message = "The RAC private network 1 must have a prefix length of /28 or larger."
+  }
+
+  validation {
+    condition = can(cidrhost(var.rac_private1_cidr, 0)) ? (
+      tonumber(split(".", cidrhost(var.rac_private1_cidr, 0))[0]) == 10 ||
+      (tonumber(split(".", cidrhost(var.rac_private1_cidr, 0))[0]) == 172 && tonumber(split(".", cidrhost(var.rac_private1_cidr, 0))[1]) >= 16 && tonumber(split(".", cidrhost(var.rac_private1_cidr, 0))[1]) <= 31) ||
+      (tonumber(split(".", cidrhost(var.rac_private1_cidr, 0))[0]) == 192 && tonumber(split(".", cidrhost(var.rac_private1_cidr, 0))[1]) == 168)
+    ) : true
+    error_message = "The RAC private network 1 must be a private (RFC 1918) range: 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16."
+  }
+}
+
+variable "rac_private2_cidr" {
+  description = "Network CIDR of the second Oracle RAC private interconnect network (cluster heartbeat). Must be a private (RFC 1918) network address with a prefix length of /28 or larger. It must not overlap with any other network of this deployment (e.g., '10.50.20.0/28')."
+  type        = string
+  default     = "10.50.20.0/28"
+
+  validation {
+    condition     = can(cidrhost(var.rac_private2_cidr, 0)) ? cidrhost(var.rac_private2_cidr, 0) == split("/", var.rac_private2_cidr)[0] : false
+    error_message = "The RAC private network 2 must be a valid IPv4 CIDR given as its network address (e.g., 10.50.20.0/28)."
+  }
+
+  validation {
+    condition     = can(cidrhost(var.rac_private2_cidr, 0)) ? tonumber(split("/", var.rac_private2_cidr)[1]) <= 28 : true
+    error_message = "The RAC private network 2 must have a prefix length of /28 or larger."
+  }
+
+  validation {
+    condition = can(cidrhost(var.rac_private2_cidr, 0)) ? (
+      tonumber(split(".", cidrhost(var.rac_private2_cidr, 0))[0]) == 10 ||
+      (tonumber(split(".", cidrhost(var.rac_private2_cidr, 0))[0]) == 172 && tonumber(split(".", cidrhost(var.rac_private2_cidr, 0))[1]) >= 16 && tonumber(split(".", cidrhost(var.rac_private2_cidr, 0))[1]) <= 31) ||
+      (tonumber(split(".", cidrhost(var.rac_private2_cidr, 0))[0]) == 192 && tonumber(split(".", cidrhost(var.rac_private2_cidr, 0))[1]) == 168)
+    ) : true
+    error_message = "The RAC private network 2 must be a private (RFC 1918) range: 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16."
+  }
 }
 
 variable "external_access_ip" {
@@ -222,7 +320,7 @@ variable "nfs_server_config" {
 }
 
 variable "vpc_intel_images" {
-  description = "Stock OS image names for creating VPC landing zone VSI instances: RHEL (management and network services) and SLES (monitoring)."
+  description = "Stock OS image names for creating VPC landing zone VSI instances: RHEL (management and network services) and SLES (monitoring). Refer to [Stock Images](https://cloud.ibm.com/infrastructure/compute/stockImages) for the list of available images."
   type = object({
     rhel_image = string
     sles_image = string
@@ -276,7 +374,7 @@ variable "existing_sm_instance_region" {
 #####################################################
 
 variable "vpc_subnet_cidrs" {
-  description = "CIDR values for the VPC subnets to be created. It's customer responsibility that none of the defined networks collide, including the PowerVS subnets and VPN client pool."
+  description = "CIDR values for the VPC subnets to be created. It is customer responsibility that none of the defined networks collide, including the PowerVS subnets and VPN client pool. Refer to [Power Virtual Server Landing Zone] (https://cloud.ibm.com/docs/powervs-vpc?topic=powervs-vpc-landing-zone-preset)."
   type = object({
     vpn  = string
     mgmt = string
