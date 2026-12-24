@@ -23,7 +23,7 @@ https://terraform-ibm-modules.github.io/documentation/#/implementation-guideline
 This module offers fully automated solution for deploying Oracle Real Application Clusters (RAC) 19c Database on IBM PowerVS AIX Virtual Server Instances (VSI).
 ## Overview
 
-This fully automated deployable architecture creates a complete Oracle RAC 19c environment (2 to 4 nodes) on IBM Power Virtual Server (PowerVS) with integrated PowerVS VPC landing zone infrastructure. It eliminates the need for pre-existing PowerVS workspaces and manual configuration scripts.
+This fully automated deployable architecture creates a complete Oracle RAC 19c environment (2 nodes) on IBM Power Virtual Server (PowerVS) with integrated PowerVS VPC landing zone infrastructure. It eliminates the need for pre-existing PowerVS workspaces and manual configuration scripts.
 
 ## Reference Architecture
 
@@ -42,9 +42,9 @@ For more details refer to IBM Cloud docs [Power Virtual Server with VPC landing 
 
 #### PowerVS Infrastructure
 - **PowerVS Workspace**: Automatically created in specified zone
-- **Management Network**: Private network for Ansible and administrative access
-- **RAC Networks**: A public network (client, node VIPs and SCAN) and two private interconnect networks (cluster heartbeat, MTU 9000). The CIDRs are configurable with `rac_public_cidr`, `rac_private1_cidr` and `rac_private2_cidr` (defaults `172.16.10.0/24`, `10.60.30.0/28` and `10.50.20.0/28`). The last IPs of the public network (`.241` - `.254`) are reserved for the SCAN and node VIPs. See [Network planning](#network-planning).
-- **AIX VSIs**: 2 to 4 RAC nodes with four network interfaces each (`en0` management, `en1` public, `en2` and `en3` private)
+- **Management Network**: Private network for Ansible and administrative access. The CIDR is configurable with `powervs_management_network_cidr` (default `10.51.0.0/24`).
+- **Oracle RAC Networks**: Requires 3 networks. One Oracle RAC public network (client, node VIPs and SCAN) and two Oracle RAC private interconnect networks (cluster heartbeat, MTU 9000). The CIDRs are configurable with `rac_public_cidr`, `rac_private1_cidr` and `rac_private2_cidr` (defaults `172.16.10.0/24`, `10.60.30.0/28` and `10.50.20.0/28`). The last IP range of the Oracle RAC public network (`.241` - `.254`) is reserved for the SCAN and node VIPs. See [Network planning](#network-planning).
+- **AIX VSIs**: 2 RAC nodes with four network interfaces each (`en0` management, `en1` Oracle RAC public, `en2` and `en3` Oracle RAC private)
 - **Storage**:
   - Node-local volumes: `rootvg`, `oravg` (Oracle binaries) and `arch` (archive logs)
   - Shared volumes (attached to all nodes): `CRSDG`, `GIMR`, `DATA` and `REDO` for Oracle ASM
@@ -59,12 +59,12 @@ For more details refer to IBM Cloud docs [Power Virtual Server with VPC landing 
 
 ## Key Features
 
-✅ **Fully Automated**: No manual steps required after deployment
-✅ **Production Ready**: Based on IBM's standard-plus-vsi reference architecture
-✅ **No Pre-requisites**: Creates all infrastructure from scratch
-✅ **Oracle ASM**: Shared ASM disk groups (CRSDG, GIMR, DATA, REDO) across all RAC nodes
-✅ **Secure**: Built-in VPN support, security groups, and compliance options
-✅ **Scalable**: Configurable number of RAC nodes, compute and storage resources
+- ✅ **Fully Automated**: No manual steps required after deployment
+- ✅ **Production Ready**: Based on IBM's standard-plus-vsi reference architecture
+- ✅ **No Pre-requisites**: Creates all infrastructure from scratch
+- ✅ **Oracle ASM**: Shared ASM disk groups (CRSDG, GIMR, DATA, REDO) across all RAC nodes
+- ✅ **Secure**: Built-in VPN support, security groups, and compliance options
+- ✅ **Scalable**: 2 RAC nodes only; compute and storage resources can be scaled
 
 ## Prerequisites
 
@@ -79,8 +79,7 @@ For more details refer to IBM Cloud docs [Power Virtual Server with VPC landing 
    - Latest OPatch utility
    - Oracle Cluster Verification Utility (cluvfy) for AIX
 5. **IBM Cloud Object Storage Service Credentials** (JSON format). Please refer to [COS Service Credentials](https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-service-credentials)
-6. **ARP broadcast enabled on the PowerVS workspace** (raise an IBM Support ticket). It is required for the RAC node VIP and SCAN failover.
-7. **AIX image** available in the PowerVS workspace (`pi_aix_image_name`)
+6. **AIX image** available in the PowerVS workspace (`pi_aix_image_name`)
 
 ### Permissions Required
 - PowerVS workspace creation
@@ -98,9 +97,9 @@ This solution creates four PowerVS networks and four VPC subnets. All of them mu
 | Network | Terraform Input Variable | Default | Requirements |
 |---|---|---|---|
 | PowerVS management | `powervs_management_network_cidr` | 10.51.0.0/24 | Private network used by Ansible and administrative access |
-| RAC public | `rac_public_cidr` | 172.16.10.0/24 | Prefix length `/24` or larger. Instance IPs use `.2` - `.240`, the SCAN uses `.241` - `.243` and the node VIPs start at `.245` |
-| RAC private 1 | `rac_private1_cidr` | 10.60.30.0/28 | Prefix length `/28` or larger |
-| RAC private 2 | `rac_private2_cidr` | 10.50.20.0/28 | Prefix length `/28` or larger |
+| Oracle RAC public | `rac_public_cidr` | 172.16.10.0/24 | Prefix length `/24` or larger. Instance IPs use `.2` - `.240`, the SCAN uses `.241` - `.243` and the node VIPs start at `.245` |
+| Oracle RAC private 1 | `rac_private1_cidr` | 10.60.30.0/28 | Prefix length `/28` or larger |
+| Oracle RAC private 2 | `rac_private2_cidr` | 10.50.20.0/28 | Prefix length `/28` or larger |
 | VPC subnets | `vpc_subnet_cidrs` | 10.10.10.0/24, 10.20.10.0/24, 10.30.10.0/24, 10.40.10.0/24 | New IP pools (VPN, management, VPE and edge) |
 | VPN client pool | `client_to_site_vpn.client_ip_pool` | 192.168.0.0/16 | Checked only when the VPN is enabled |
 
@@ -178,7 +177,7 @@ After Deployment an Oracle RAC 19.X Multipurpose non-CDB Database will get creat
 | External Access IP (CIDR) | external_access_ip | This is the IP address of the machine from where you want to ssh into the deployed resources. It could be the IP of the workstation or CIDR of the IP address. | Example IP address format: 203.1.113.5/32, Example CIDR format: 203.1.0.0/16. Using 0.0.0.0/0 is insecure and allows login from any machine |
 | SSH Public Key | ssh_public_key | RSA public key for VSI access. The key is stored temporarily and deleted after use. Note: For same region deployments the ssh key should be unique.  | n/a |
 | SSH Private Key | ssh_private_key | RSA private key corresponding to the public key, used for internal Ansible automation. The key is stored temporarily and deleted after use. Save the key, helps in logging to AIX VSI. Note: For same region deployments the ssh key should be unique.  | n/a |
-| Number of RAC Nodes | rac_nodes | Number of Oracle RAC nodes to create. At least 2 nodes are required. All nodes are created with the same AIX image and instance configuration. | 2, 3 or 4 (default: 2) |
+| Number of RAC Nodes | rac_nodes | Number of Oracle RAC nodes to create. Only 2 nodes are supported. Both nodes are created with the same AIX image and instance configuration. | 2 (default: 2) |
 | RAC Nodes Root User Password | root_password | Root user password for all Oracle RAC AIX virtual server instances. Password must be 8-30 characters long and contain at least one uppercase letter, one lowercase letter, one digit, and one special character. | n/a |
 | Oracle Database Name (SID) | ora_sid | Name for the Oracle database, must be atleast 3 characters and not more than 8 characters. | Example: orcldb |
 | Oracle SYS Password | ora_db_password | Password for Oracle database administrative users (SYS, SYSTEM). Password must be 8-30 characters long and contain at least one uppercase letter, one lowercase letter, one digit, and one special character. | n/a |
