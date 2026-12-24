@@ -23,7 +23,7 @@ https://terraform-ibm-modules.github.io/documentation/#/implementation-guideline
 This module offers fully automated solution for deploying Oracle Real Application Clusters (RAC) 19c Database on IBM PowerVS AIX Virtual Server Instances (VSI).
 ## Overview
 
-This fully automated deployable architecture creates a complete Oracle RAC 19c environment (2 to 4 nodes) on IBM Power Virtual Server (PowerVS) with integrated PowerVS VPC landing zone infrastructure. It eliminates the need for pre-existing PowerVS workspaces and manual configuration scripts.
+This fully automated deployable architecture creates a complete Oracle RAC 19c environment (2 nodes) on IBM Power Virtual Server (PowerVS) with integrated PowerVS VPC landing zone infrastructure. It eliminates the need for pre-existing PowerVS workspaces and manual configuration scripts.
 
 ## Reference Architecture
 
@@ -42,9 +42,9 @@ For more details refer to IBM Cloud docs [Power Virtual Server with VPC landing 
 
 #### PowerVS Infrastructure
 - **PowerVS Workspace**: Automatically created in specified zone
-- **Management Network**: Private network for Ansible and administrative access
-- **RAC Networks**: A public network (client, node VIPs and SCAN) and two private interconnect networks (cluster heartbeat, MTU 9000). The CIDRs are configurable with `rac_public_cidr`, `rac_private1_cidr` and `rac_private2_cidr` (defaults `172.16.10.0/24`, `10.60.30.0/28` and `10.50.20.0/28`). The last IPs of the public network (`.241` - `.254`) are reserved for the SCAN and node VIPs. See [Network planning](#network-planning).
-- **AIX VSIs**: 2 to 4 RAC nodes with four network interfaces each (`en0` management, `en1` public, `en2` and `en3` private)
+- **Management Network**: Private network for Ansible and administrative access. The CIDR is configurable with `powervs_management_network_cidr` (default `10.51.0.0/24`).
+- **Oracle RAC Networks**: Requires 3 networks. One Oracle RAC public network (client, node VIPs and SCAN) and two Oracle RAC private interconnect networks (cluster heartbeat, MTU 9000). The CIDRs are configurable with `rac_public_cidr`, `rac_private1_cidr` and `rac_private2_cidr` (defaults `172.16.10.0/24`, `10.60.30.0/28` and `10.50.20.0/28`). The last IP range of the Oracle RAC public network (`.241` - `.254`) is reserved for the SCAN and node VIPs. See [Network planning](#network-planning).
+- **AIX VSIs**: 2 RAC nodes with four network interfaces each (`en0` management, `en1` Oracle RAC public, `en2` and `en3` Oracle RAC private)
 - **Storage**:
   - Node-local volumes: `rootvg`, `oravg` (Oracle binaries) and `arch` (archive logs)
   - Shared volumes (attached to all nodes): `CRSDG`, `GIMR`, `DATA` and `REDO` for Oracle ASM
