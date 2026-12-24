@@ -17,11 +17,12 @@ This module deploys an **Oracle 19c Database** as a Single Instance (SI) or Real
 
 | Tile | AIX OS Version | Management OS Version | Oracle Database Version |
 |------|----------------|-----------------------|-------------------------|
-| PowerVS Public — SI | 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.27, 19.28, 19.30 |
-| PowerVS Public — RAC | 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.27, 19.28, 19.30 |
-| PowerVS Private — SI | 7300-04-02 | RHEL 9.6 | 19.30 |
-| PowerVS Private — RAC | 7300-04-02 | RHEL 9.6 | 19.30 |
-|  PowerVS Public — SI One Click| 7300-04-02 | RHEL 9.6 | 19.30 |
+| PowerVS Public — SI | 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.27, 19.28, 19.30, 19.33 |
+| PowerVS Public — RAC | 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.27, 19.28, 19.30, 19.33 |
+| PowerVS Private — SI | 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.30, 19.33 |
+| PowerVS Private — RAC | 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.30, 19.33 |
+|  PowerVS Public — SI One Click| 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.27, 19.30, 19.33 |
+|  PowerVS Public — RAC One Click| 7200-05-13, 7300-03-03, 7300-04-02 | RHEL 9.6 | 19.27, 19.30, 19.33 |
 ## Notes
 
 **Note 1:** Versions not listed in the table above can also be used with this Deployment Architecture.

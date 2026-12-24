@@ -182,7 +182,7 @@ After Deployment an Oracle RAC 19.X Multipurpose non-CDB Database will get creat
 | RAC Nodes Root User Password | root_password | Root user password for all Oracle RAC AIX virtual server instances. Password must be 8-30 characters long and contain at least one uppercase letter, one lowercase letter, one digit, and one special character. | n/a |
 | Oracle Database Name (SID) | ora_sid | Name for the Oracle database, must be atleast 3 characters and not more than 8 characters. | Example: orcldb |
 | Oracle SYS Password | ora_db_password | Password for Oracle database administrative users (SYS, SYSTEM). Password must be 8-30 characters long and contain at least one uppercase letter, one lowercase letter, one digit, and one special character. | n/a |
-| Oracle Patch Version (RU) | ru_version | Oracle Release Update (RU) version applied to both Grid Infrastructure and the Database. It must match the RU patch zip uploaded to COS. | Example: 19.30 |
+| Oracle Patch Version (RU) | ru_version | Oracle Release Update (RU) version applied to both Grid Infrastructure and the Database. It must match the RU patch zip uploaded to COS. | Example: 19.33 |
 | Cluster Domain Name | cluster_domain | DNS domain name of the RAC cluster. A DNS zone for this domain is created on the Network Services VSI. | Default: da.com |
 | RAC Cluster Name | cluster_name | Name of the Oracle Clusterware cluster. Use only alpha-numeric and hyphen characters. | Default: orac-cluster |
 | Oracle Server Time Zone | time_zone | Time zone configured on all RAC nodes. | Default: America/Los_Angeles |

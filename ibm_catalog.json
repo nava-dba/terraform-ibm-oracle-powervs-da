@@ -876,7 +876,7 @@
             {
               "key": "ru_version",
               "display_name": "Oracle Patch Version (RU)",
-              "default_value": "19.30",
+              "default_value": "19.33",
               "type": "string",
               "required": true,
               "options": [
@@ -943,6 +943,18 @@
                 {
                   "displayname": "RU 19.30",
                   "value": "19.30"
+                },
+                {
+                  "displayname": "RU 19.31",
+                  "value": "19.31"
+                },
+                {
+                  "displayname": "RU 19.32",
+                  "value": "19.32"
+                },
+                {
+                  "displayname": "RU 19.33",
+                  "value": "19.33"
                 }
               ]
             },
@@ -2109,7 +2121,7 @@
             {
               "key": "ru_version",
               "display_name": "Oracle Patch Version (RU)",
-              "default_value": "19.30",
+              "default_value": "19.33",
               "type": "string",
               "required": true,
               "options": [
@@ -2176,6 +2188,18 @@
                 {
                   "displayname": "RU 19.30",
                   "value": "19.30"
+                },
+                {
+                  "displayname": "RU 19.31",
+                  "value": "19.31"
+                },
+                {
+                  "displayname": "RU 19.32",
+                  "value": "19.32"
+                },
+                {
+                  "displayname": "RU 19.33",
+                  "value": "19.33"
                 }
               ]
             },
