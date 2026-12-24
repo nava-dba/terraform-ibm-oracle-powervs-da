@@ -20,7 +20,7 @@ For information, see "Module names and descriptions" at
 https://terraform-ibm-modules.github.io/documentation/#/implementation-guidelines?id=module-names-and-descriptions
 -->
 
-This module offers fully automated solution for deploying Oracle Real Application Clusters (RAC) 19c Database on IBM PowerVS AIX Virtual Server Instances (VSI).
+This module offers fully automated solution for deploying Oracle Real Application Clusters (RAC) 19c Database on IBM PowerVS AIX Virtual Server Instances (VSIs).
 ## Overview
 
 This fully automated deployable architecture creates a complete Oracle RAC 19c environment (2 nodes) on IBM Power Virtual Server (PowerVS) with integrated PowerVS VPC landing zone infrastructure. It eliminates the need for pre-existing PowerVS workspaces and manual configuration scripts.
