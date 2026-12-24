@@ -2247,7 +2247,7 @@
               {
                 "diagram": {
                   "caption": "Oracle RAC Ready-to-Go on Power Virtual Server with VPC Landing Zone",
-                  "url": "https://raw.githubusercontent.com/terraform-ibm-modules/terraform-ibm-powervs-oracle/main/images/Oracle_DA_RAC_ReadyToGo.svg",
+                  "url": "https://raw.githubusercontent.com/nava-dba/terraform-ibm-oracle-powervs-da/cc9221947b5dc3fbe71fffa05bb2af54d8e44cd0/images/Oracle_DA_RAC_FA.svg",
                   "type": "image/svg+xml"
                 },
                 "description": "This fully automated deployable architecture provisions Oracle Real Application Clusters (RAC) on IBM Power Virtual Server with complete VPC landing zone integration. It creates VPC infrastructure, PowerVS workspace, network services, and deploys a multi-node Oracle RAC cluster with Grid Infrastructure and shared ASM storage, all automated via Ansible."

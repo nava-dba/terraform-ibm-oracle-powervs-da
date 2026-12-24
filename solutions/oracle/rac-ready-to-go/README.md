@@ -27,7 +27,7 @@ This fully automated deployable architecture creates a complete Oracle RAC 19c e
 
 ## Reference Architecture
 
-<img width="450" alt="image" src="https://github.com/terraform-ibm-modules/terraform-ibm-powervs-oracle/blob/main/images/Oracle_DA_RAC_FA.svg" />
+<img width="450" alt="image" src="https://github.com/nava-dba/terraform-ibm-oracle-powervs-da/blob/main/images/Oracle_DA_RAC_FA.svg" />
 
 This solution deploys:
 
@@ -286,6 +286,15 @@ SELECT tablespace_name, status FROM dba_tablespaces;
 
 5. **Oracle Binaries Not Found on the Nodes**
    - Verify the NFS share is mounted at `/nfs` on the AIX nodes (`df -g /nfs`)
+
+### Known Issues
+
+**ConfigTools fails with rc 255 (CVU clock sync check) on AIX 7.3.4**
+
+- **Affected version**: AIX 7.3.4 only (for example, `oslevel -s` returns `7300-04-02-2633`).
+- **Symptom**: During Oracle RAC 19.27 installation, ConfigTools fails with `rc: 255` and `[WARNING] [INS-43080] Some of the configuration assistants failed, were cancelled or skipped. Exit Status is -1`. The Cluster Verification Utility (CVU) clock sync check reports that `xntpd` is not running.
+- **Cause**: The Oracle utility calls the legacy `/usr/sysv/bin/ps` command, which AIX 7.3.4 removed. See [AIX 7.3.4 Release Notes, Removed Legacy Commands and Filesets](https://www.ibm.com/docs/en/ssw_aix_73/pdf/rnbase734_pdf.pdf). If other Oracle utilities depend on the removed commands or filesets, Oracle must update them for AIX 7.3.4.
+- **Action**: Rerun the deployment and ignore the error. The installation then completes successfully.
 
 ### Logs Location
 
