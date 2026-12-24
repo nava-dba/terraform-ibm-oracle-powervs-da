@@ -59,12 +59,12 @@ For more details refer to IBM Cloud docs [Power Virtual Server with VPC landing 
 
 ## Key Features
 
-✅ **Fully Automated**: No manual steps required after deployment
-✅ **Production Ready**: Based on IBM's standard-plus-vsi reference architecture
-✅ **No Pre-requisites**: Creates all infrastructure from scratch
-✅ **Oracle ASM**: Shared ASM disk groups (CRSDG, GIMR, DATA, REDO) across all RAC nodes
-✅ **Secure**: Built-in VPN support, security groups, and compliance options
-✅ **Scalable**: Configurable number of RAC nodes, compute and storage resources
+- ✅ **Fully Automated**: No manual steps required after deployment
+- ✅ **Production Ready**: Based on IBM's standard-plus-vsi reference architecture
+- ✅ **No Pre-requisites**: Creates all infrastructure from scratch
+- ✅ **Oracle ASM**: Shared ASM disk groups (CRSDG, GIMR, DATA, REDO) across all RAC nodes
+- ✅ **Secure**: Built-in VPN support, security groups, and compliance options
+- ✅ **Scalable**: 2 RAC nodes only; compute and storage resources can be scaled
 
 ## Prerequisites
 
@@ -79,8 +79,7 @@ For more details refer to IBM Cloud docs [Power Virtual Server with VPC landing 
    - Latest OPatch utility
    - Oracle Cluster Verification Utility (cluvfy) for AIX
 5. **IBM Cloud Object Storage Service Credentials** (JSON format). Please refer to [COS Service Credentials](https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-service-credentials)
-6. **ARP broadcast enabled on the PowerVS workspace** (raise an IBM Support ticket). It is required for the RAC node VIP and SCAN failover.
-7. **AIX image** available in the PowerVS workspace (`pi_aix_image_name`)
+6. **AIX image** available in the PowerVS workspace (`pi_aix_image_name`)
 
 ### Permissions Required
 - PowerVS workspace creation

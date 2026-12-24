@@ -55,12 +55,12 @@ For more details refer to IBM Cloud docs [Power Virtual Server with VPC landing 
 
 ## Key Features
 
-✅ **Fully Automated**: No manual steps required after deployment
-✅ **Production Ready**: Based on IBM's standard-plus-vsi reference architecture
-✅ **No Pre-requisites**: Creates all infrastructure from scratch
-✅ **Flexible Storage**: Supports both Oracle ASM and JFS2 filesystems
-✅ **Secure**: Built-in VPN support, security groups, and compliance options
-✅ **Scalable**: Configurable compute and storage resources
+- ✅ **Fully Automated**: No manual steps required after deployment
+- ✅ **Production Ready**: Based on IBM's standard-plus-vsi reference architecture
+- ✅ **No Pre-requisites**: Creates all infrastructure from scratch
+- ✅ **Flexible Storage**: Supports both Oracle ASM and JFS2 filesystems
+- ✅ **Secure**: Built-in VPN support, security groups, and compliance options
+- ✅ **Scalable**: Configurable compute and storage resources
 
 ## Prerequisites
 
