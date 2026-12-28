@@ -1042,7 +1042,7 @@
               },
               "default_value": {
                 "memory_gb": "24",
-                "cores": null,
+                "cores": 0.5,
                 "core_type": "shared",
                 "machine_type": "s1022",
                 "pin_policy": "hard",
@@ -1831,7 +1831,7 @@
               },
               "default_value": {
                 "memory_gb": "24",
-                "cores": null,
+                "cores": 0.5,
                 "core_type": "shared",
                 "machine_type": "s1022",
                 "pin_policy": "hard",
